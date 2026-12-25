@@ -1,0 +1,9 @@
+Custom 4-state mascot images (DeepSeek whale-girl / 大肥鱼干饭娘)
+Source: 4 images supplied by the plugin author.
+Processing: auto-cropped to subject, exterior white background flood-removed (interior white apron/rice preserved), resized to 256x256 RGBA PNG.
+Mapping:
+  normal.png    <- 图片2 (眯眼笑端饭碗)   = 正常状态 (蓝)
+  approval.png  <- 图片4 (生气握拳)       = 待审批状态 (黄)
+  error.png     <- 图片3 (含泪委屈端碗)   = 异常中断状态 (红)
+  completed.png <- 图片1 (开心张嘴)       = 已完成状态 (绿)
+Provided by the plugin author for inclusion in this plugin.

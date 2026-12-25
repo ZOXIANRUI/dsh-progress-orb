@@ -1,0 +1,66 @@
+{
+  "orbStyles": [
+    { "key": "mascot", "label": "大肥鱼干饭娘（四色图）", "en": "Rice Whale Girl (4-state)", "desc": "正常=眯眼笑端饭（蓝）· 待审批=生气握拳（黄）· 异常中断=含泪委屈（红）· 已完成=开心张嘴（绿）" }
+  ],
+  "orbColors": {
+    "deepseek": { "label": "DeepSeek 蓝", "en": "DeepSeek Blue", "c1": "#4d6bfe", "c2": "#2b4cdb", "ring": "#6c88ff", "glow": "rgba(77, 107, 254, 0.45)" },
+    "aurora": { "label": "极光蓝紫", "en": "Aurora", "c1": "#4f7cff", "c2": "#8b5cf6", "ring": "#7aa5ff", "glow": "rgba(99, 102, 241, 0.45)" },
+    "mint": { "label": "薄荷青绿", "en": "Mint", "c1": "#10b981", "c2": "#0d9488", "ring": "#34d399", "glow": "rgba(16, 185, 129, 0.42)" },
+    "sunset": { "label": "落日橘粉", "en": "Sunset", "c1": "#fb923c", "c2": "#e11d48", "ring": "#fb923c", "glow": "rgba(244, 63, 94, 0.40)" },
+    "ocean": { "label": "深海蔚蓝", "en": "Ocean", "c1": "#0ea5e9", "c2": "#1d4ed8", "ring": "#38bdf8", "glow": "rgba(14, 165, 233, 0.42)" },
+    "sakura": { "label": "樱花粉紫", "en": "Sakura", "c1": "#ec4899", "c2": "#a855f7", "ring": "#f472b6", "glow": "rgba(236, 72, 153, 0.40)" },
+    "amber": { "label": "琥珀流金", "en": "Amber", "c1": "#f59e0b", "c2": "#b45309", "ring": "#fbbf24", "glow": "rgba(245, 158, 11, 0.42)" },
+    "mono": { "label": "曜石银灰", "en": "Obsidian", "c1": "#475569", "c2": "#0f172a", "ring": "#94a3b8", "glow": "rgba(148, 163, 184, 0.35)" },
+    "cyber": { "label": "霓虹赛博", "en": "Cyber", "c1": "#06b6d4", "c2": "#d946ef", "ring": "#22d3ee", "glow": "rgba(6, 182, 212, 0.45)" }
+  },
+  "cardStyles": [
+    { "key": "glass", "label": "毛玻璃悬浮窗", "en": "Frosted Glass", "desc": "半透明背景模糊，轻盈悬浮质感" },
+    { "key": "solid", "label": "纯净实色卡", "en": "Clean Solid", "desc": "不透明实色面板，清晰耐看" },
+    { "key": "neon", "label": "暗夜霓虹窗", "en": "Neon Glow", "desc": "发光描边与状态光晕，科技感" },
+    { "key": "compact", "label": "紧凑列表窗", "en": "Compact List", "desc": "更窄更紧凑，一屏看更多会话" }
+  ],
+  "cardColors": {
+    "midnight": {
+      "label": "午夜蓝黑", "en": "Midnight", "isLight": false,
+      "bg": "rgba(22, 29, 48, 0.88)", "solidBg": "#161d30",
+      "surface": "rgba(255, 255, 255, 0.05)", "hover": "rgba(255, 255, 255, 0.10)",
+      "text": "#f0f4ff", "sub": "#bcc8e4", "muted": "#8b99bb",
+      "border": "rgba(130, 160, 230, 0.26)", "accent": "#6ea8ff", "accentSoft": "rgba(110, 168, 255, 0.16)"
+    },
+    "snow": {
+      "label": "纯净雪白", "en": "Snow Light", "isLight": true,
+      "bg": "rgba(246, 249, 253, 0.90)", "solidBg": "#f6f9fd",
+      "surface": "#ffffff", "hover": "#ebf1fb",
+      "text": "#162033", "sub": "#3d4c68", "muted": "#64748b",
+      "border": "rgba(15, 23, 42, 0.10)", "accent": "#2563eb", "accentSoft": "rgba(37, 99, 235, 0.10)"
+    },
+    "ocean": {
+      "label": "深海藏青", "en": "Deep Navy", "isLight": false,
+      "bg": "rgba(11, 31, 58, 0.90)", "solidBg": "#0b1f3a",
+      "surface": "rgba(56, 189, 248, 0.06)", "hover": "rgba(56, 189, 248, 0.13)",
+      "text": "#e8f6ff", "sub": "#b3d8f5", "muted": "#7fa8cc",
+      "border": "rgba(56, 189, 248, 0.28)", "accent": "#38bdf8", "accentSoft": "rgba(56, 189, 248, 0.16)"
+    },
+    "forest": {
+      "label": "墨绿青松", "en": "Pine Forest", "isLight": false,
+      "bg": "rgba(14, 37, 31, 0.90)", "solidBg": "#0e251f",
+      "surface": "rgba(52, 211, 153, 0.06)", "hover": "rgba(52, 211, 153, 0.13)",
+      "text": "#e8fff5", "sub": "#b3e6d0", "muted": "#7fb39d",
+      "border": "rgba(52, 211, 153, 0.26)", "accent": "#34d399", "accentSoft": "rgba(52, 211, 153, 0.16)"
+    },
+    "lavender": {
+      "label": "暮光薰衣草", "en": "Lavender", "isLight": false,
+      "bg": "rgba(32, 23, 58, 0.90)", "solidBg": "#20173a",
+      "surface": "rgba(192, 132, 252, 0.07)", "hover": "rgba(192, 132, 252, 0.15)",
+      "text": "#f5efff", "sub": "#d8c8f5", "muted": "#a38fc7",
+      "border": "rgba(192, 132, 252, 0.28)", "accent": "#c084fc", "accentSoft": "rgba(192, 132, 252, 0.18)"
+    },
+    "blush": {
+      "label": "樱粉奶白", "en": "Blush Cream", "isLight": true,
+      "bg": "rgba(255, 247, 243, 0.91)", "solidBg": "#fff7f3",
+      "surface": "#ffffff", "hover": "#ffece3",
+      "text": "#3b1f1a", "sub": "#6b3a32", "muted": "#99635b",
+      "border": "rgba(225, 29, 72, 0.13)", "accent": "#e11d48", "accentSoft": "rgba(225, 29, 72, 0.10)"
+    }
+  }
+}

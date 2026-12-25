@@ -1,0 +1,8 @@
+# dsh-progress-orb bundle patch.
+# Host half aggregates session progress/completion/approval state and manages the
+# desktop Electron orb window. Client half registers the "悬浮球助手" settings page
+# plus an invisible focus/open-session reporter.
+- insert:
+    - id: dsh-progress-orb
+      name: "dsh-progress-orb"
+      config: {}

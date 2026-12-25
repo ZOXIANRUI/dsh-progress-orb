@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Progress orb",
+    "description": "Desktop floating orb showing live session progress, completion sound and cards, and approval alerts; appears on the desktop when DSH loses focus and hides when DSH returns to the foreground."
+  }
+}

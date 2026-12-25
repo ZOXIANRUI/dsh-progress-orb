@@ -1,0 +1,16 @@
+# 依赖与运行时产物（DSH 提取的 Electron 可执行文件）
+node_modules/
+.electron-bin/
+*.log
+npm-debug.log*
+
+# 打包/临时产物
+.tmp/
+*.tgz
+*.zip
+
+# 编辑器与系统文件
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

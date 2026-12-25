@@ -1,0 +1,7 @@
+{
+  "name": "dsh-progress-orb-window",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Standalone always-on-top Electron desktop window for dsh-progress-orb",
+  "main": "main.cjs"
+}

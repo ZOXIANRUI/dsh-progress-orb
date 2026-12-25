@@ -1,0 +1,1017 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+:root {
+  --orb-c1: #4f7cff;
+  --orb-c2: #8b5cf6;
+  --orb-hi: #9db8ff;
+  --orb-ring: #7aa5ff;
+  --orb-glow: rgba(99, 102, 241, 0.45);
+  --card-bg: rgba(22, 29, 48, 0.88);
+  --card-solid-bg: #161d30;
+  --card-surface: rgba(255, 255, 255, 0.05);
+  --card-hover: rgba(255, 255, 255, 0.10);
+  --card-text: #f0f4ff;
+  --card-sub: #bcc8e4;
+  --card-muted: #8b99bb;
+  --card-border: rgba(130, 160, 230, 0.26);
+  --card-accent: #6ea8ff;
+  --card-accent-soft: rgba(110, 168, 255, 0.16);
+  --track-bg: rgba(255, 255, 255, 0.12);
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  color: var(--card-text);
+}
+
+.root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 10px;
+  gap: 8px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ---------------- 悬浮球公共骨架 ---------------- */
+.ball-wrap {
+  width: 58px;
+  height: 58px;
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ball {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  background: radial-gradient(circle at 32% 26%, var(--orb-hi) 0%, var(--orb-c1) 42%, var(--orb-c2) 100%);
+  box-shadow: 0 8px 24px var(--orb-glow), 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.25s ease;
+}
+
+.ball:hover {
+  transform: scale(1.06);
+  box-shadow: 0 10px 28px var(--orb-glow), 0 0 0 2px rgba(255, 255, 255, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.ring {
+  position: absolute;
+  inset: -6px;
+  width: 68px;
+  height: 68px;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.ring-bg {
+  fill: none;
+  stroke: rgba(140, 165, 220, 0.22);
+  stroke-width: 3;
+}
+
+.ring-fg {
+  fill: none;
+  stroke: var(--orb-ring);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-dasharray: 175.93;
+  stroke-dashoffset: 175.93;
+  transition: stroke-dashoffset 0.35s ease, stroke 0.25s ease;
+  transform-origin: 32px 32px;
+}
+
+.ball-icon {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  z-index: 1;
+  letter-spacing: -0.5px;
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.ball-label { display: none; }
+.mini-track { display: none; }
+.robot-face { display: none; }
+
+/* 状态光晕与环色（审批/提问保持黄色语义，其余用主题色） */
+.ball.running:not(.has-progress) .ring-fg {
+  stroke: var(--orb-ring);
+  animation: spin-ring 2.6s linear infinite;
+}
+.ball.running.has-progress .ring-fg {
+  stroke: var(--orb-ring);
+  animation: ring-rotate 6s linear infinite;
+}
+.ball.idle .ring-fg { stroke: var(--orb-ring); stroke-dashoffset: 132; opacity: 0.55; }
+
+@keyframes ring-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.ball.approval .ring-fg, .ball.question .ring-fg { stroke: #f5b83d; stroke-dashoffset: 0; animation: pulse-stroke 1.4s ease-in-out infinite; }
+.ball.approval, .ball.question { box-shadow: 0 8px 26px rgba(245, 184, 61, 0.48), 0 0 0 1px rgba(245, 184, 61, 0.75); }
+
+.ball.completed .ring-fg { stroke: #3ddc97; stroke-dashoffset: 0; }
+.ball.completed { box-shadow: 0 8px 26px rgba(61, 220, 151, 0.40), 0 0 0 1px rgba(61, 220, 151, 0.65); }
+
+.ball.warn .ring-fg { stroke: #ff8a4c; stroke-dashoffset: 0; }
+.ball.offline .ring-fg { stroke: #667085; stroke-dashoffset: 175.93; }
+.ball.offline { background: linear-gradient(135deg, #3b4354, #1f2533); }
+
+@keyframes spin-ring {
+  0% { stroke-dashoffset: 132; transform: rotate(0deg); }
+  50% { stroke-dashoffset: 40; }
+  100% { stroke-dashoffset: 132; transform: rotate(360deg); }
+}
+
+@keyframes pulse-stroke {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.ball-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 11px;
+  background: var(--orb-c1);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  border: 2px solid rgba(20, 28, 48, 0.85);
+  z-index: 4;
+}
+.ball.approval .ball-badge, .ball.question .ball-badge { background: #f5b83d; color: #241700; }
+.ball.completed .ball-badge { background: #2ec88a; color: #06281a; }
+
+/* ---------------- 6 种悬浮球样式 ---------------- */
+
+/* 1. 经典圆球（默认样式即上方骨架） */
+
+/* 2. 方糖磁贴 */
+.orb-style-squircle .ball {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  box-shadow: 0 8px 22px var(--orb-glow), inset 0 1px 1px rgba(255, 255, 255, 0.38), inset 0 -6px 12px rgba(0, 0, 0, 0.18);
+}
+.orb-style-squircle .ring { display: none; }
+.orb-style-squircle .mini-track {
+  display: block;
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 6px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  z-index: 2;
+}
+.orb-style-squircle .mini-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 4px;
+  background: #ffffff;
+  transition: width 0.3s ease;
+}
+
+/* 3. 胶囊状态条 */
+.orb-style-capsule .ball-wrap { width: 126px; height: 46px; }
+.orb-style-capsule .ball {
+  width: 126px;
+  height: 44px;
+  border-radius: 999px;
+  flex-direction: row;
+  gap: 6px;
+  padding: 0 13px 4px 13px;
+  box-shadow: 0 8px 22px var(--orb-glow), inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+.orb-style-capsule .ring { display: none; }
+.orb-style-capsule .ball-label {
+  display: inline-block;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #fff;
+  white-space: nowrap;
+  line-height: 1;
+}
+.orb-style-capsule .mini-track {
+  display: block;
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 5px;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.26);
+  overflow: hidden;
+}
+.orb-style-capsule .mini-fill { display: block; height: 100%; width: 0%; background: #fff; border-radius: 3px; }
+.orb-style-capsule .ball-badge { top: -5px; right: -3px; }
+
+/* 4. 琉璃气泡（毛玻璃高光球体） */
+.orb-style-glass .ball {
+  background:
+    radial-gradient(circle at 70% 80%, var(--orb-glow) 0%, transparent 55%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.34) 0%, rgba(255, 255, 255, 0.10) 45%, var(--orb-c2) 130%);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  box-shadow: 0 10px 26px var(--orb-glow), inset 0 1px 1px rgba(255, 255, 255, 0.5), inset 0 -8px 16px rgba(255, 255, 255, 0.12);
+}
+.orb-style-glass .ball::before {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 10px;
+  width: 21px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.52);
+  transform: rotate(-26deg);
+  filter: blur(1px);
+  pointer-events: none;
+}
+.orb-style-glass .ring-bg { stroke: rgba(255, 255, 255, 0.22); }
+
+/* 5. 小机器人 */
+.orb-style-robot .ball {
+  width: 54px;
+  height: 50px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+}
+.orb-style-robot .ball::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  width: 3px;
+  height: 9px;
+  margin-left: -1.5px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: 2px;
+  box-shadow: 0 -3px 0 1px var(--orb-ring);
+}
+.orb-style-robot .robot-face {
+  position: relative;
+  width: 40px;
+  height: 30px;
+  border-radius: 9px;
+  background: rgba(10, 16, 30, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  z-index: 2;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+.orb-style-robot .robot-eye {
+  width: 6px;
+  height: 8px;
+  border-radius: 4px;
+  background: #ffffff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.85);
+  animation: eye-blink 4.2s infinite;
+}
+.orb-style-robot .robot-mouth {
+  position: absolute;
+  bottom: 4px;
+  width: 14px;
+  height: 2.5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.75);
+}
+.orb-style-robot .ball.running .robot-mouth { animation: mouth-wave 1.1s ease-in-out infinite; }
+.orb-style-robot .ball.approval .robot-eye, .orb-style-robot .ball.question .robot-eye { background: #fbbf24; height: 10px; box-shadow: 0 0 8px #fbbf24; }
+.orb-style-robot .ball.completed .robot-eye { background: #4ade80; border-radius: 5px 5px 0 0; height: 6px; box-shadow: 0 0 6px #4ade80; }
+@keyframes eye-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.15); }
+}
+@keyframes mouth-wave {
+  0%, 100% { width: 8px; opacity: 0.7; }
+  50% { width: 20px; opacity: 1; }
+}
+
+/* 6. 极简单环 */
+.orb-style-ring .ball {
+  width: 52px;
+  height: 52px;
+  background: rgba(14, 20, 36, 0.80);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+}
+.orb-style-ring .ring { inset: -7px; width: 66px; height: 66px; }
+.orb-style-ring .ring-bg { stroke: rgba(255, 255, 255, 0.14); stroke-width: 4.5; }
+.orb-style-ring .ring-fg { stroke-width: 4.5; stroke-dashoffset: 60; }
+.orb-style-ring .ball-icon { color: var(--orb-ring); font-size: 16px; text-shadow: none; }
+
+/* 7. DeepSeek 鲸鱼（官方矢量图标 + 进度光环） */
+.whale-logo {
+  display: none;
+  width: 37px;
+  height: 37px;
+  color: var(--whale-color, #4d6bfe);
+  filter: drop-shadow(0 1px 2px rgba(15, 35, 110, 0.12));
+  position: relative;
+  z-index: 1;
+  transition: transform 0.25s ease, color 0.25s ease;
+}
+.whale-logo.hidden { display: none !important; }
+.orb-style-whale .whale-logo:not(.hidden) { display: block; }
+.orb-style-whale .ball {
+  width: 54px;
+  height: 54px;
+  background: radial-gradient(circle at 32% 26%, #ffffff 0%, #f5f8ff 62%, #e8eeff 100%);
+  box-shadow: 0 8px 22px rgba(77, 107, 254, 0.26), 0 0 0 1px rgba(255, 255, 255, 0.75), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+}
+.orb-style-whale .ring {
+  inset: -6px;
+  width: 66px;
+  height: 66px;
+}
+.orb-style-whale .ring-bg { stroke: rgba(77, 107, 254, 0.14); stroke-width: 3; }
+.orb-style-whale .ring-fg { stroke-width: 3.6; }
+.orb-style-whale .ball.running .whale-logo { animation: whale-swim 2.2s ease-in-out infinite; }
+.orb-style-whale .ball:hover .whale-logo { transform: scale(1.08); }
+
+/* 鲸鱼状态色：正常蓝、待审批黄、异常中断红、完成绿（优先级高于通用 .ball.* 规则） */
+.orb-style-whale .ball.whale-tone-normal .ring-fg { stroke: #4d6bfe; }
+.orb-style-whale .ball.whale-tone-normal .ball-badge { background: #4d6bfe; color: #ffffff; }
+.orb-style-whale .ball.whale-tone-normal .whale-logo { --whale-color: #4d6bfe; }
+
+.orb-style-whale .ball.whale-tone-approval {
+  box-shadow: 0 8px 26px rgba(245, 180, 0, 0.42), 0 0 0 1.5px rgba(245, 180, 0, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+}
+.orb-style-whale .ball.whale-tone-approval .ring-fg { stroke: #f5b400; animation: pulse-stroke 1.4s ease-in-out infinite; }
+.orb-style-whale .ball.whale-tone-approval .ball-badge { background: #f5b400; color: #241700; }
+.orb-style-whale .ball.whale-tone-approval .whale-logo { --whale-color: #f5b400; filter: drop-shadow(0 0 1px rgba(160, 100, 0, 0.55)); }
+
+.orb-style-whale .ball.whale-tone-completed {
+  box-shadow: 0 8px 24px rgba(34, 197, 94, 0.36), 0 0 0 1.5px rgba(34, 197, 94, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+}
+.orb-style-whale .ball.whale-tone-completed .ring-fg { stroke: #22c55e; }
+.orb-style-whale .ball.whale-tone-completed .ball-badge { background: #22c55e; color: #ffffff; }
+.orb-style-whale .ball.whale-tone-completed .whale-logo { --whale-color: #22c55e; }
+
+.orb-style-whale .ball.whale-tone-error {
+  box-shadow: 0 8px 26px rgba(239, 68, 68, 0.44), 0 0 0 1.5px rgba(239, 68, 68, 0.68), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+}
+.orb-style-whale .ball.whale-tone-error .ring-fg { stroke: #ef4444; }
+.orb-style-whale .ball.whale-tone-error .ball-badge { background: #ef4444; color: #ffffff; }
+.orb-style-whale .ball.whale-tone-error .whale-logo { --whale-color: #ef4444; }
+
+@keyframes whale-swim {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2.2px) rotate(-5deg); }
+}
+
+/* ---------------- 大肥鱼系列（5 款造型，统一四色：蓝正常 / 黄待审批 / 红异常中断 / 绿已完成） ---------------- */
+.fatfish-wrap { display: block; position: absolute; overflow: hidden; pointer-events: none; z-index: 1; }
+.fatfish-wrap.hidden { display: none !important; }
+.fatfish-img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; user-select: none; }
+.fatfish-dot { display: block; position: absolute; width: 9px; height: 9px; border-radius: 50%; z-index: 3; background: var(--ff, #4d6bfe); pointer-events: none; }
+.fatfish-dot.hidden { display: none !important; }
+
+.ff-family .ball-label,
+.ff-family .ball-badge,
+.ff-family .mini-track { display: none !important; }
+
+.ff-family .ball.whale-tone-normal { --ff: #4d6bfe; --ff-glow: rgba(77, 107, 254, 0.55); }
+.ff-family .ball.whale-tone-approval { --ff: #f5b400; --ff-glow: rgba(245, 180, 0, 0.6); }
+.ff-family .ball.whale-tone-completed { --ff: #22c55e; --ff-glow: rgba(34, 197, 94, 0.55); }
+.ff-family .ball.whale-tone-error { --ff: #ef4444; --ff-glow: rgba(239, 68, 68, 0.62); }
+
+/* 1. 大肥鱼·圆框萌脸：圆球裁切 + 白色内圈 + 四色进度光环 */
+.orb-style-fatfish .ball {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 8px 22px var(--ff-glow, rgba(77, 107, 254, 0.3)), inset 0 0 0 2px #ffffff;
+}
+.orb-style-fatfish .fatfish-wrap { inset: 4px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.9); }
+.orb-style-fatfish .ring { inset: -5px; width: 60px; height: 60px; }
+.orb-style-fatfish .ring-bg { stroke: rgba(255, 255, 255, 0.35); stroke-width: 3; }
+.orb-style-fatfish .ring-fg { stroke: var(--ff, #4d6bfe); stroke-width: 3.6; }
+.orb-style-fatfish .ball:hover .fatfish-img { transform: scale(1.06); }
+
+/* 2. 大肥鱼·方糖徽章：圆角方瓷徽章 + 右上角四色状态灯（无圆环） */
+.orb-style-fatfish-squircle .ring { display: none; }
+.orb-style-fatfish-squircle .ball {
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background: linear-gradient(160deg, #ffffff, #eef3ff);
+  border: 2.5px solid var(--ff, #4d6bfe);
+  box-sizing: border-box;
+  box-shadow: 0 8px 20px var(--ff-glow, rgba(77, 107, 254, 0.3));
+}
+.orb-style-fatfish-squircle .fatfish-wrap { inset: 4px; border-radius: 9px; }
+.orb-style-fatfish-squircle .fatfish-dot { top: -5px; right: -5px; width: 13px; height: 13px; box-shadow: 0 0 0 2.5px #ffffff, 0 0 10px var(--ff); }
+
+/* 3. 大肥鱼·潜艇舷窗：金属铆钉厚舷窗环 + 四色外圈光晕（无圆环，舷窗本身即状态环） */
+.orb-style-fatfish-window .ring { display: none; }
+.orb-style-fatfish-window .ball {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: conic-gradient(from 35deg, #8b9bb4 0deg, #e2e8f0 55deg, #64748b 120deg, #dbe4f0 190deg, #7b8ba3 250deg, #cbd5e1 315deg, #8b9bb4 360deg);
+  box-shadow: 0 0 0 3px var(--ff, #4d6bfe), 0 0 18px var(--ff-glow, rgba(77, 107, 254, 0.45)), inset 0 1px 2px rgba(255,255,255,.8);
+}
+.orb-style-fatfish-window .fatfish-wrap {
+  inset: 10px;
+  border-radius: 50%;
+  background: #0f172a;
+  box-shadow: 0 0 0 2.5px #334155, inset 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+.orb-style-fatfish-window .fatfish-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.5);
+}
+.orb-style-fatfish-window .ball.running .fatfish-img { animation: fatfish-bob 2.4s ease-in-out infinite; }
+
+/* 4. 大肥鱼·拍立得：白色拍立得相纸 + 底部四色状态灯点（非圆非方磁贴造型） */
+.orb-style-fatfish-frame .ring { display: none; }
+.orb-style-fatfish-frame .ball {
+  width: 52px;
+  height: 60px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 2px solid var(--ff, #4d6bfe);
+  box-sizing: border-box;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.24), 0 0 12px var(--ff-glow, rgba(77, 107, 254, 0.28));
+  transition: transform .2s ease, border-color .2s ease;
+}
+.orb-style-fatfish-frame .fatfish-wrap { top: 4px; left: 4px; right: 4px; bottom: 14px; border-radius: 3px; background: #eef2ff; }
+.orb-style-fatfish-frame .fatfish-img { object-position: center 34%; }
+.orb-style-fatfish-frame .fatfish-dot { bottom: 2px; left: 50%; margin-left: -4.5px; width: 9px; height: 9px; box-shadow: 0 0 6px var(--ff); }
+.orb-style-fatfish-frame .ball:hover { transform: rotate(-3deg) scale(1.04); }
+
+/* 5. 大肥鱼·暗夜霓虹：深色霓虹底 + 双层四色发光圆环 */
+.orb-style-fatfish-neon .ring { display: none; }
+.orb-style-fatfish-neon .ball {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #1e293b 0%, #090d1a 100%);
+  border: 2.5px solid var(--ff, #4d6bfe);
+  box-sizing: border-box;
+  box-shadow: 0 0 12px var(--ff), 0 0 28px var(--ff-glow, rgba(77, 107, 254, 0.5)), inset 0 0 8px var(--ff-glow, rgba(77, 107, 254, 0.35));
+}
+.orb-style-fatfish-neon .fatfish-wrap { inset: 4px; border-radius: 50%; box-shadow: 0 0 6px rgba(0,0,0,.6); }
+
+@keyframes fatfish-bob {
+  0%, 100% { transform: scale(1) translateY(0); }
+  50% { transform: scale(1.04) translateY(-1px); }
+}
+
+/* ---------------- 会话进度面板（基础，颜色全部走变量） ---------------- */
+.panel {
+  width: 344px;
+  max-height: 430px;
+  flex: none;
+  flex-shrink: 0;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(3, 8, 22, 0.45);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  backdrop-filter: blur(16px);
+}
+
+.panel-header {
+  padding: 12px 14px 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: grab;
+  border-bottom: 1px solid var(--card-border);
+}
+.panel-header:active { cursor: grabbing; }
+
+.panel-title-wrap { display: flex; align-items: center; gap: 8px; }
+.panel-title { font-size: 13px; font-weight: 650; color: var(--card-text); }
+
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.status-dot.running { background: var(--card-accent); box-shadow: 0 0 8px var(--card-accent); }
+.status-dot.approval, .status-dot.question { background: #f5b83d; box-shadow: 0 0 8px #f5b83d; }
+.status-dot.completed { background: #3ddc97; }
+.status-dot.idle { background: var(--card-muted); }
+
+.icon-btn {
+  background: var(--card-surface);
+  color: var(--card-sub);
+  border: 1px solid var(--card-border);
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  font-size: 16px;
+  cursor: pointer;
+  line-height: 1;
+}
+.icon-btn:hover { background: var(--card-hover); color: var(--card-text); }
+
+.session-list {
+  padding: 8px;
+  overflow-y: auto;
+  max-height: 348px;
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.session-list::-webkit-scrollbar { width: 6px; }
+.session-list::-webkit-scrollbar-thumb { background: var(--card-border); border-radius: 3px; }
+.session-list::-webkit-scrollbar-thumb:hover { background: var(--card-muted); }
+
+.session-card {
+  background: var(--card-surface);
+  border: 1px solid var(--card-border);
+  border-left: 3px solid var(--card-accent);
+  border-radius: 10px;
+  padding: 9px 10px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.session-card:hover { background: var(--card-hover); }
+.session-card.approval, .session-card.question { border-left-color: #d99312; background: rgba(245, 184, 61, 0.13); }
+.session-card.completed { border-left-color: #22b377; }
+.session-card.warn { border-left-color: #ff8a4c; }
+.session-card.idle { border-left-color: var(--card-muted); }
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+.card-title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--card-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-tag {
+  flex: none;
+  font-size: 10.5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--card-accent-soft);
+  color: var(--card-accent);
+}
+.card-tag.approval, .card-tag.question { background: rgba(245, 184, 61, 0.22); color: #f6c358; }
+.card-tag.completed { background: rgba(61, 220, 151, 0.20); color: #6eeab6; }
+.card-tag.warn { background: rgba(255, 138, 76, 0.22); color: #ffb38a; }
+.card-tag.idle { background: rgba(150, 165, 195, 0.16); color: var(--card-muted); }
+
+/* 浅色配色下的状态徽标增强对比度 */
+.root.light-surface .card-tag { color: #1d4ed8; background: rgba(37, 99, 235, 0.10); }
+.root.light-surface .card-tag.approval, .root.light-surface .card-tag.question { color: #92400e; background: #fef3c7; }
+.root.light-surface .card-tag.completed { color: #15803d; background: #dcfce7; }
+.root.light-surface .card-tag.warn { color: #9a3412; background: #ffedd5; }
+.root.light-surface .card-tag.idle { color: #475569; background: #e2e8f0; }
+.root.light-surface .session-card.approval, .root.light-surface .session-card.question { background: #fffbeb; }
+
+.progress-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track-bg);
+  overflow: hidden;
+  margin: 5px 0 6px;
+}
+.progress-fill { height: 100%; background: var(--card-accent); border-radius: 2px; transition: width 0.3s ease; }
+.progress-fill.indeterminate { width: 35% !important; animation: indet 1.5s ease-in-out infinite; }
+@keyframes indet {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(320%); }
+}
+
+.card-line {
+  font-size: 12px;
+  color: var(--card-text);
+  line-height: 1.48;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-all;
+}
+.card-sub {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--card-muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.card-sub span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.empty-box {
+  padding: 22px 12px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--card-muted);
+  line-height: 1.7;
+}
+
+.panel-footer {
+  padding: 7px 14px;
+  border-top: 1px solid var(--card-border);
+  font-size: 10.5px;
+  color: var(--card-muted);
+  display: flex;
+  justify-content: space-between;
+}
+
+/* ---------------- 完成/审批提示卡 ---------------- */
+.toasts {
+  width: 344px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast {
+  background: var(--card-bg);
+  border: 1px solid rgba(61, 220, 151, 0.45);
+  border-left: 4px solid #22c55e;
+  border-radius: 14px;
+  padding: 12px 13px;
+  box-shadow: 0 14px 38px rgba(3, 8, 22, 0.45);
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  backdrop-filter: blur(16px);
+  animation: pop-in 0.24s ease-out;
+}
+.toast.approval { border-color: rgba(245, 184, 61, 0.55); border-left-color: #eab308; }
+.toast.error { border-color: rgba(255, 107, 107, 0.55); border-left-color: #ef4444; }
+.toast.warn { border-color: rgba(255, 160, 80, 0.55); border-left-color: #f97316; }
+
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.toast-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  background: rgba(61, 220, 151, 0.16);
+  color: #34d399;
+}
+.toast.approval .toast-icon { background: rgba(245, 184, 61, 0.18); color: #f5b83d; }
+.toast.error .toast-icon { background: rgba(255, 107, 107, 0.18); color: #ff6b6b; }
+.toast.warn .toast-icon { background: rgba(255, 160, 80, 0.18); color: #ffa050; }
+
+.root.light-surface .toast-icon { color: #16a34a; background: #dcfce7; }
+.root.light-surface .toast.approval .toast-icon { color: #b45309; background: #fef3c7; }
+.root.light-surface .toast.error .toast-icon { color: #dc2626; background: #fee2e2; }
+
+.toast-body { flex: 1; min-width: 0; cursor: pointer; border-radius: 8px; padding: 2px 4px; margin: -2px -4px; }
+.toast-body:hover { background: var(--card-hover); }
+.toast-headline { font-size: 13px; font-weight: 700; color: var(--card-text); margin-bottom: 3px; }
+.toast-title { font-size: 12px; color: var(--card-sub); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toast-summary {
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--card-sub);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+.toast-jump { margin-top: 6px; font-size: 11px; color: var(--card-accent); font-weight: 600; }
+.toast.approval .toast-jump { color: #d99312; }
+.root.light-surface .toast.approval .toast-jump { color: #b45309; }
+
+.toast-close {
+  background: transparent;
+  border: none;
+  color: var(--card-muted);
+  font-size: 18px;
+  cursor: pointer;
+  width: 28px;
+  height: 28px;
+  margin: -6px -6px 0 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  line-height: 1;
+}
+.toast-close:hover { color: var(--card-text); background: var(--card-hover); }
+
+.offline-banner {
+  margin: 4px 12px 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(245, 184, 61, 0.14);
+  border: 1px solid rgba(245, 184, 61, 0.35);
+  color: #f5c451;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+.root.light-surface .offline-banner { color: #92400e; }
+
+.toasts-more {
+  align-self: flex-end;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--card-solid-bg);
+  border: 1px solid var(--card-border);
+  color: var(--card-sub);
+  font-size: 11px;
+}
+
+/* ---------------- 4 种会话窗样式覆盖 ---------------- */
+
+/* 毛玻璃悬浮窗 glass：更通透的磨砂质感，内部卡片也半透 */
+.card-style-glass .panel {
+  background: color-mix(in srgb, var(--card-bg) 62%, transparent);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border-color: color-mix(in srgb, var(--card-border) 55%, rgba(255, 255, 255, 0.55));
+  box-shadow: 0 18px 48px rgba(3, 8, 22, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+.card-style-glass .session-card {
+  background: color-mix(in srgb, var(--card-surface) 58%, transparent);
+}
+
+/* 纯净实色卡 solid */
+.card-style-solid .panel,
+.card-style-solid .toast {
+  background: var(--card-solid-bg);
+  backdrop-filter: none;
+  border-color: var(--card-border);
+  box-shadow: 0 14px 34px rgba(2, 6, 18, 0.22);
+  border-radius: 12px;
+}
+.card-style-solid .session-card { border-radius: 8px; }
+
+/* 暗夜霓虹窗 neon：强霓虹外发光 + 发光进度条（即使选浅色配色也能看出霓虹质感） */
+.card-style-neon .panel,
+.card-style-neon .toast {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--card-bg) 86%, #0b1224 14%) 0%, var(--card-solid-bg) 100%);
+  backdrop-filter: blur(12px);
+  border: 1.5px solid var(--card-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--card-accent) 35%, transparent), 0 0 26px var(--card-accent-soft), 0 0 10px color-mix(in srgb, var(--card-accent) 45%, transparent), 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+.card-style-neon .session-card {
+  border-color: var(--card-border);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.18);
+}
+.card-style-neon .card-title { letter-spacing: 0.2px; }
+.card-style-neon .card-tag { box-shadow: 0 0 8px var(--card-accent-soft); }
+.card-style-neon .progress-fill { box-shadow: 0 0 8px var(--card-accent); }
+.card-style-neon .toast.approval { border-color: #f5b83d; box-shadow: 0 0 20px rgba(245, 184, 61, 0.28); }
+
+/* 紧凑列表窗 compact */
+.card-style-compact .panel,
+.card-style-compact .toasts { width: 292px; }
+.card-style-compact .panel { border-radius: 11px; }
+.card-style-compact .panel-header { padding: 8px 10px 7px 10px; }
+.card-style-compact .panel-title { font-size: 12px; }
+.card-style-compact .session-list { padding: 6px; gap: 4px; max-height: 372px; }
+.card-style-compact .session-card { padding: 6px 8px; border-radius: 8px; }
+.card-style-compact .card-top { margin-bottom: 3px; }
+.card-style-compact .card-title { font-size: 12px; }
+.card-style-compact .card-tag { font-size: 10px; padding: 1px 6px; }
+.card-style-compact .card-line { -webkit-line-clamp: 1; font-size: 11px; }
+.card-style-compact .card-sub { margin-top: 2px; font-size: 10px; }
+.card-style-compact .progress-track { margin: 3px 0 4px; height: 3px; }
+.card-style-compact .panel-footer { padding: 5px 10px; font-size: 10px; }
+.card-style-compact .toast { padding: 8px 10px; border-radius: 10px; gap: 8px; }
+.card-style-compact .toast-icon { width: 26px; height: 26px; font-size: 14px; border-radius: 8px; }
+.card-style-compact .toast-headline { font-size: 12px; margin-bottom: 2px; }
+.card-style-compact .toast-summary { -webkit-line-clamp: 2; font-size: 11px; }
+
+button:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--card-accent);
+  outline-offset: 2px;
+}
+
+/* ---------------- 大肥鱼干饭娘（mascot）：用户定制四色角色图 ---------------- */
+.orb-style-mascot .ball {
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  box-shadow: none;
+  border-radius: 50%;
+  overflow: visible;
+}
+.orb-style-mascot .ball:hover {
+  transform: scale(1.05);
+  background: transparent;
+  box-shadow: none;
+}
+.orb-style-mascot .ring,
+.orb-style-mascot .mini-track,
+.orb-style-mascot .ball-icon,
+.orb-style-mascot .whale-logo,
+.orb-style-mascot .robot-face { display: none !important; }
+
+/* 角色身后的小圆盘与四色光环（角色身体探出圆盘边缘，贴纸感） */
+.orb-style-mascot .ball::before {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.96) 0%, color-mix(in srgb, var(--ff, #4d6bfe) 20%, #ffffff) 100%);
+  border: 2.5px solid var(--ff, #4d6bfe);
+  box-shadow: 0 0 14px var(--ff-glow, rgba(77,107,254,0.55)), 0 4px 12px rgba(15, 23, 42, 0.2);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  z-index: 0;
+}
+.orb-style-mascot .fatfish-wrap {
+  inset: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  z-index: 2;
+}
+.orb-style-mascot .fatfish-wrap::after { display: none; }
+.orb-style-mascot .fatfish-img {
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.25));
+  transform-origin: 50% 88%;
+  will-change: transform;
+}
+
+/* 四状态专属动作（方案 A，0.75 倍慢速：时长 = 预览标准时长 / 0.75） */
+.orb-style-mascot .ball.whale-tone-normal { --ff: #4d6bfe; --ff-glow: rgba(77, 107, 254, 0.55); }
+.orb-style-mascot .ball.whale-tone-approval { --ff: #f59e0b; --ff-glow: rgba(245, 158, 11, 0.55); }
+.orb-style-mascot .ball.whale-tone-error { --ff: #ef4444; --ff-glow: rgba(239, 68, 68, 0.5); }
+.orb-style-mascot .ball.whale-tone-completed { --ff: #22c55e; --ff-glow: rgba(34, 197, 94, 0.5); }
+
+.orb-style-mascot .ball.whale-tone-normal .fatfish-img { animation: mascot-normal-work 1.8s ease-in-out infinite; }
+.orb-style-mascot .ball.whale-tone-approval .fatfish-img { animation: mascot-approval-shake 2.8s ease-in-out infinite; }
+.orb-style-mascot .ball.whale-tone-error .fatfish-img { animation: mascot-error-sad 3.73s ease-in-out infinite; }
+.orb-style-mascot .ball.whale-tone-completed .fatfish-img { animation: mascot-completed-jump 2.4s ease-out infinite; }
+
+/* 外圈水波扩散（蓝、黄） */
+.orb-style-mascot .fatfish-wrap::before {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  border-radius: 50%;
+  border: 2.5px solid var(--ff, #4d6bfe);
+  opacity: 0;
+  pointer-events: none;
+}
+.orb-style-mascot .ball.whale-tone-normal .fatfish-wrap::before { animation: mascot-ripple-normal 2.93s ease-out infinite; }
+.orb-style-mascot .ball.whale-tone-approval .fatfish-wrap::before { animation: mascot-ripple-approval 2s ease-out infinite; }
+
+@keyframes mascot-normal-work {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-6%) rotate(2.5deg); }
+}
+@keyframes mascot-approval-shake {
+  0%, 100% { transform: translate(0, 0) rotate(0) scale(1); }
+  5% { transform: translate(-4.7%, -2.7%) rotate(-7deg) scale(1.04); }
+  11% { transform: translate(4.7%, -2.7%) rotate(7deg) scale(1.04); }
+  17% { transform: translate(-4.7%, -2%) rotate(-6deg) scale(1.04); }
+  23% { transform: translate(4.7%, -2%) rotate(6deg) scale(1.03); }
+  29%, 92% { transform: translate(0, 0) rotate(0) scale(1); }
+}
+@keyframes mascot-error-sad {
+  0%, 100% { transform: translateY(1.4%) rotate(-2deg) scale(0.97); }
+  20% { transform: translateY(5.4%) rotate(-4deg) scale(0.96); }
+  24% { transform: translate(1.35%, 5.4%) rotate(-3deg) scale(0.96); }
+  28% { transform: translate(-1.35%, 5.4%) rotate(-4deg) scale(0.96); }
+  32% { transform: translate(0.7%, 5.4%) rotate(-3deg) scale(0.96); }
+  55% { transform: translateY(2%) rotate(-1deg) scale(0.975); }
+}
+@keyframes mascot-completed-jump {
+  0% { transform: translateY(0) scale(1.05, 0.94); }
+  12% { transform: translateY(-13.5%) scale(0.97, 1.03); }
+  22% { transform: translateY(0) scale(1.1, 0.88); }
+  28% { transform: translateY(-1.4%) scale(0.98, 1.02); }
+  38% { transform: translateY(-8.8%) scale(0.99, 1.01); }
+  48% { transform: translateY(0) scale(1.07, 0.91); }
+  56% { transform: translateY(-2%) rotate(3deg) scale(1, 1); }
+  66% { transform: translateY(0) rotate(-3deg) scale(1, 1); }
+  78%, 100% { transform: translateY(0) rotate(0) scale(1); }
+}
+@keyframes mascot-ripple-normal {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(1.28); opacity: 0; }
+}
+@keyframes mascot-ripple-approval {
+  0% { transform: scale(1); opacity: 0.7; }
+  60%, 100% { transform: scale(1.36); opacity: 0; }
+}
+
+/* 底盘光环呼吸与跳动同步（对应预览的 halo/ring 效果） */
+.orb-style-mascot .ball.whale-tone-normal::before { animation: mascot-disc-normal 2.4s ease-in-out infinite; }
+.orb-style-mascot .ball.whale-tone-error::before { animation: mascot-disc-error 4s ease-in-out infinite; }
+.orb-style-mascot .ball.whale-tone-completed::before { animation: mascot-disc-completed 2.4s ease-out infinite; }
+@keyframes mascot-disc-normal {
+  0%, 100% { box-shadow: 0 0 10px var(--ff-glow), 0 4px 12px rgba(15, 23, 42, 0.2); }
+  50% { box-shadow: 0 0 22px var(--ff-glow), 0 4px 12px rgba(15, 23, 42, 0.2); }
+}
+@keyframes mascot-disc-error {
+  0%, 100% { box-shadow: 0 0 8px rgba(239, 68, 68, 0.3), 0 4px 12px rgba(15, 23, 42, 0.2); }
+  50% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.6), 0 4px 12px rgba(15, 23, 42, 0.2); }
+}
+@keyframes mascot-disc-completed {
+  0%, 100% { box-shadow: 0 0 10px var(--ff-glow), 0 4px 12px rgba(15, 23, 42, 0.2); }
+  12%, 38% { box-shadow: 0 0 26px var(--ff-glow), 0 4px 12px rgba(15, 23, 42, 0.2); }
+}
+.orb-style-mascot .fatfish-dot {
+  top: 16%;
+  right: 15%;
+  left: auto;
+  width: 13%;
+  height: 13%;
+  min-width: 8px;
+  min-height: 8px;
+  border-radius: 50%;
+  background: var(--ff, #4d6bfe);
+  box-shadow: 0 0 0 2px #ffffff, 0 0 8px var(--ff-glow, rgba(77,107,254,0.7));
+  z-index: 4;
+}
+.orb-style-mascot .fatfish-dot.hidden { display: none !important; }
+.orb-style-mascot .ball-badge {
+  top: -4px;
+  left: -4px;
+  right: auto;
+  z-index: 5;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+.orb-style-mascot .ball.whale-tone-normal .ball-badge { background: #4d6bfe; color: #fff; }
+.orb-style-mascot .ball.whale-tone-approval .ball-badge { background: #f5b400; color: #241700; }
+.orb-style-mascot .ball.whale-tone-completed .ball-badge { background: #22c55e; color: #fff; }
+.orb-style-mascot .ball.whale-tone-error .ball-badge { background: #ef4444; color: #fff; }
+.orb-style-mascot .ball.whale-tone-approval::before { animation: mascot-approval-pulse 1.87s ease-in-out infinite; }
+
+/* 动效总开关：关闭后所有角色动作、水波和底盘呼吸全部静止（颜色与状态不变） */
+.motion-btn { font-size: 11px; font-weight: 600; min-width: 26px; width: auto; padding: 0 6px; color: var(--card-accent, #6ea8ff); }
+.motion-btn.off { color: var(--card-muted, #8b99bb); opacity: 0.65; text-decoration: line-through; }
+.root.motion-off .fatfish-img,
+.root.motion-off .fatfish-wrap::before,
+.root.motion-off .ball::before {
+  animation: none !important;
+}
+.root.motion-off .fatfish-img { transform: none !important; }
+.root.motion-off .fatfish-wrap::before { opacity: 0 !important; }
+@keyframes mascot-approval-pulse {
+  0%, 100% { box-shadow: 0 0 10px var(--ff-glow), 0 4px 12px rgba(15,23,42,0.2); }
+  50% { box-shadow: 0 0 22px var(--ff-glow), 0 4px 12px rgba(15,23,42,0.2); }
+}

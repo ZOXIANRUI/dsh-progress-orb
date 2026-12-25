@@ -1,0 +1,58 @@
+{
+  "name": "dsh-progress-orb",
+  "version": "0.1.0",
+  "description": "桌面悬浮球：实时显示会话进度，切走焦点时在桌面待命，主会话完成/权限审批时提醒，并在 DSH 设置内提供「悬浮球助手」设置页。",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ZOXIANRUI/dsh-progress-orb.git"
+  },
+  "homepage": "https://github.com/ZOXIANRUI/dsh-progress-orb#readme",
+  "bugs": {
+    "url": "https://github.com/ZOXIANRUI/dsh-progress-orb/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "floating-ball",
+    "notification"
+  ],
+  "type": "module",
+  "main": "./index.js",
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "src",
+    "orb",
+    "cordis.patch.yml",
+    "README.md",
+    "icon.svg",
+    "locale/*.json",
+    "test"
+  ],
+  "engines": {
+    "node": ">=22.13",
+    "dsh": ">=0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "license": "MIT"
+}
