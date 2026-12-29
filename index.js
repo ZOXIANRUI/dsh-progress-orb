@@ -140,6 +140,7 @@ export function apply(ctx) {
     recentNotices: [],
     handlers: new Map(),
     noticeGate: new NoticeGate(),
+    archivedIds: new Set(),
   }
 
   function logOrb(line) {
@@ -228,6 +229,30 @@ export function apply(ctx) {
     return n
   }
 
+  function readArchivedSessionIds() {
+    try {
+      const registry = ctx.get('workspaceRegistry') || ctx.workspaceRegistry
+      const ids = registry?.archivedSessionIds
+      return Array.isArray(ids) ? ids.map(String) : []
+    } catch {
+      return []
+    }
+  }
+
+  function refreshArchivedSessions() {
+    const next = new Set(readArchivedSessionIds())
+    let changed = next.size !== state.archivedIds.size
+    if (!changed) {
+      for (const id of next) {
+        if (!state.archivedIds.has(id)) { changed = true; break }
+      }
+    }
+    if (!changed) return false
+    state.archivedIds = next
+    scheduleSnapshotBroadcast()
+    return true
+  }
+
   function scheduleSnapshotBroadcast() {
     if (state.disposed || state.snapshotTimer) return
     state.snapshotTimer = setTimeout(() => {
@@ -244,6 +269,7 @@ export function apply(ctx) {
 
   function dispatchNotice(payload) {
     if (state.disposed) return
+    if (payload?.sessionId && !payload.test && state.archivedIds.has(String(payload.sessionId))) return
     const enabled = state.settingsStore ? state.settingsStore.get().enabled : true
     if (!state.noticeGate.shouldDeliver(payload, { enabled, dshFocused: isDshFocusedNow() })) return
     pushRecentNotice(payload)
@@ -261,6 +287,7 @@ export function apply(ctx) {
     if (wasFocused && !isFocused && state.tracker) {
       for (const entry of state.tracker.entries.values()) {
         if (!entry.isMain || entry.approvals.size === 0) continue
+        if (state.archivedIds.has(String(entry.id))) continue
         if (!state.noticeGate.shouldCatchUpApproval(entry.id)) continue
         const first = entry.approvals.values().next().value
         dispatchNotice({
@@ -280,6 +307,7 @@ export function apply(ctx) {
       }
       for (const entry of state.tracker.entries.values()) {
         if (!entry.isMain || entry.questions.size === 0) continue
+        if (state.archivedIds.has(String(entry.id))) continue
         if (!state.noticeGate.shouldCatchUpQuestion(entry.id)) continue
         const firstQ = entry.questions.values().next().value
         dispatchNotice({
@@ -738,9 +766,11 @@ export function apply(ctx) {
       pollMs: 500,
     })
 
+    state.archivedIds = new Set(readArchivedSessionIds())
     const tracker = new ProgressTracker({
       getSessionMeta,
       isTurnOpen: isSessionTurnOpen,
+      isSessionArchived: (sessionId) => state.archivedIds.has(String(sessionId)),
       emitNotice: dispatchNotice,
       onChange: scheduleSnapshotBroadcast,
       settleMs: 2000,
@@ -794,6 +824,7 @@ export function apply(ctx) {
       } else {
         handleFocusTransition(isDshFocusedNow())
       }
+      refreshArchivedSessions()
       state.tracker.setActiveSession(focusTracker.activeSessionId())
     }, 500)
     if (typeof state.sweepTimer.unref === 'function') state.sweepTimer.unref()
@@ -864,6 +895,10 @@ export function apply(ctx) {
       try {
         if (session && state.tracker) state.tracker.removeSession(session.id)
       } catch {}
+    })
+
+    safeOn('domain/changed', () => {
+      refreshArchivedSessions()
     })
 
     safeOn('agent/status', (payload) => {

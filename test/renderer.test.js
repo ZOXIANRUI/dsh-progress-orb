@@ -477,3 +477,37 @@ test('渲染层：progressScope=current 无当前会话时仍显示运行中进�
   assert.deepEqual(sessionTitles(), ['当前会话', '待回答会话'])
   assert.equal(h.ids.get('panel-title').textContent, '1 个会话待你确认', '待回答必须优先于运行中提示用户处理')
 })
+
+test('渲染层：空闲和已归档会话不出现在面板列表与计数中', async () => {
+  const h = await createHarness({
+    initialSessions: [
+      { id: 's-run', title: '仍在运行的会话', phase: 'running', running: true, progressText: '正在执行' },
+      { id: 's-idle', title: '空闲会话', phase: 'idle', running: false, progressText: '' },
+      { id: 's-arch', title: '已归档会话', phase: 'completed', running: false, progressText: '已完成', archived: true },
+    ],
+  })
+  const ball = h.ids.get('ball')
+  ball.dispatch('pointerdown', { screenX: 100, screenY: 100, buttons: 1 })
+  ball.dispatch('pointerup', { screenX: 100, screenY: 100, buttons: 0 })
+  ball.dispatch('click')
+  await new Promise((r) => setTimeout(r, 30))
+
+  const listEl = h.ids.get('session-list')
+  const sessionTitles = () => listEl.children
+    .filter((c) => c.matches && c.matches('.session-card'))
+    .map((c) => c.querySelector('.card-title')?.textContent)
+  assert.deepEqual(sessionTitles(), ['仍在运行的会话'], '只有非空闲、未归档的会话能出现在面板')
+  assert.equal(h.ids.get('panel-title').textContent, '1 个会话运行中', '空闲/已归档会话不计入标题计数')
+
+  // 即使服务端快照误带了空闲/已归档（或带 archived 标记）的会话，渲染层也必须兜底隐藏。
+  h.pushEvent('snapshot', {
+    ...h.snapshot,
+    sessions: [
+      { id: 's-idle', title: '空闲会话', phase: 'idle', running: false, progressText: '' },
+      { id: 's-arch', title: '已归档会话', phase: 'completed', running: false, progressText: '已完成', archived: true },
+    ],
+  })
+  await new Promise((r) => setTimeout(r, 20))
+  assert.deepEqual(sessionTitles(), [], '全部被过滤后应显示空态，而不是遗留空闲/归档卡片')
+  assert.equal(h.ids.get('panel-title').textContent, '会话进度')
+})

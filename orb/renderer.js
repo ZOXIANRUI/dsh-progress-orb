@@ -67,7 +67,10 @@
   }
 
   function filteredSessions() {
-    const list = Array.isArray(snapshot.sessions) ? snapshot.sessions.filter(Boolean) : []
+    // 空闲会话没有进度可看；已归档会话即使后端仍误带也不能出现在面板/计数中。
+    const list = Array.isArray(snapshot.sessions)
+      ? snapshot.sessions.filter((s) => s && s.phase !== 'idle' && !s.archived)
+      : []
     const scope = snapshot.settings?.progressScope || 'all'
     if (scope !== 'current') return list
     // 与后端 filterSessionsForScope 同一规则：有当前会话时保留「当前 + 待审批/待回答」，

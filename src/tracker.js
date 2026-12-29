@@ -109,6 +109,7 @@ export class ProgressTracker {
     this.now = options.now || (() => Date.now())
     this.getSessionMeta = options.getSessionMeta || (() => null)
     this.isTurnOpen = options.isTurnOpen || (() => false)
+    this.isSessionArchived = options.isSessionArchived || (() => false)
     this.emitNotice = options.emitNotice || (() => {})
     this.onChange = options.onChange || (() => {})
     this.setTimeoutFn = options.setTimeoutFn || setTimeout
@@ -122,6 +123,10 @@ export class ProgressTracker {
     this._changeTimer = null
     this._changeScheduled = false
     this.activeSessionId = null
+  }
+
+  _isArchived(sessionId) {
+    try { return Boolean(this.isSessionArchived(sessionId)) } catch { return false }
   }
 
   _scheduleChange() {
@@ -359,6 +364,7 @@ export class ProgressTracker {
       this.pendingTimers.delete(timer)
       const current = this.entries.get(entry.id)
       if (!current || current.manuallyStopped || current.running || current.approvals.size > 0 || current.questions.size > 0) return
+      if (this._isArchived(current.id)) return
       if (this.isTurnOpenById(current.id)) return
       this.emitNotice({
         id: `done-${entry.id}-${turn}-${time}`,
@@ -406,7 +412,7 @@ export class ProgressTracker {
     entry.approvals.set(token, { toolName, reason: shorten(reason, 120), startedAt: now })
     this.tokens.set(token, { kind: 'approval', sessionId })
 
-    if (entry.isMain) {
+    if (entry.isMain && !this._isArchived(sessionId)) {
       const isFreshBatch = now - entry.lastApprovalNoticeAt > 8000
       entry.lastApprovalNoticeAt = now
       this.emitNotice({
@@ -442,7 +448,7 @@ export class ProgressTracker {
     const now = this.now()
     entry.questions.set(token, { question: shorten(question, 120), startedAt: now })
     this.tokens.set(token, { kind: 'question', sessionId })
-    if (entry.isMain) {
+    if (entry.isMain && !this._isArchived(sessionId)) {
       const isFreshBatch = now - (entry.lastQuestionNoticeAt || 0) > 8000
       entry.lastQuestionNoticeAt = now
       this.emitNotice({
@@ -520,15 +526,17 @@ export class ProgressTracker {
   snapshot() {
     const all = []
     for (const entry of this.entries.values()) {
-      // 规则：只跟踪主会话
+      // 规则：只跟踪主会话；已归档会话一律隐藏，空闲会话（无进行中/待处理/刚完成状态）也不展示。
       if (!entry.isMain) continue
-      all.push(this._publicSession(entry))
+      if (this._isArchived(entry.id)) continue
+      const session = this._publicSession(entry)
+      if (session.phase === 'idle') continue
+      all.push(session)
     }
     const rank = { approval: 0, question: 1, running: 2, completed: 3, warn: 4, idle: 5 }
     all.sort((a, b) => (rank[a.phase] ?? 9) - (rank[b.phase] ?? 9) || b.lastActiveAt - a.lastActiveAt)
 
-    const recentCutoff = this.now() - 10 * 60 * 1000
-    const visible = all.filter((s) => s.phase !== 'idle' || s.lastActiveAt >= recentCutoff).slice(0, 30)
+    const visible = all.slice(0, 30)
     const counts = {
       total: visible.length,
       running: visible.filter((s) => s.phase === 'running').length,

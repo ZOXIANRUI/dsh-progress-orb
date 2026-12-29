@@ -124,6 +124,7 @@ function makeTracker(opts = {}) {
     clearTimeoutFn: t.clearTimeoutFn,
     settleMs: 700,
     isTurnOpen: opts.isTurnOpen || (() => false),
+    isSessionArchived: opts.isSessionArchived || (() => false),
     emitNotice: (n) => notices.push(n),
   })
   return { tracker, notices, clock: t }
@@ -182,7 +183,7 @@ test('manual stop / aborted / interrupted never emit completion sound notice', (
   tracker.onSessionEvent('s-abort', { type: 'turn/end', time: clock.now(), data: { turn: 1, reason: { kind: 'aborted', reason: { kind: 'user' } } } })
   clock.advance(2000)
   assert.equal(notices.length, 0)
-  assert.notEqual(tracker.snapshot().sessions[0].phase, 'completed')
+  assert.equal(tracker.snapshot().sessions.length, 0, '已停止/空闲的会话不再出现在进度列表')
 })
 
 test('replay/hydration of historical completed turns never emits notices', () => {
@@ -254,7 +255,7 @@ test('ordinary questions mark question phase and emit one audible yellow notice 
 
   end()
   end2()
-  assert.equal(tracker.snapshot().sessions[0].phase, 'idle')
+  assert.equal(tracker.snapshot().sessions.length, 0, '待回答结束后会话回到空闲，应从进度列表消失')
 })
 
 test('queued continuation (turn still open) suppresses premature completion toast', () => {
@@ -505,7 +506,7 @@ test('tracker handles non-string tokens without throwing and still yields distin
   endA()
   assert.equal(tracker.snapshot().sessions[0].approvalsCount, 1)
   endB()
-  assert.equal(tracker.snapshot().sessions[0].approvalsCount, 0)
+  assert.equal(tracker.snapshot().sessions.length, 0, '审批全部处理完且无进展时空闲会话不再显示')
 
   // Repeated questions with Symbol tokens: second notice must not reuse the first id.
   const endQ1 = tracker.beginQuestion('s-tok', Symbol('question'), { question: '第一个问题？' })
@@ -520,7 +521,7 @@ test('tracker handles non-string tokens without throwing and still yields distin
   endQ1()
   assert.equal(tracker.snapshot().sessions[0].questionsCount, 1)
   endQ2()
-  assert.equal(tracker.snapshot().sessions[0].phase, 'idle')
+  assert.equal(tracker.snapshot().sessions.length, 0, '待回答全部结束回到空闲后不再显示')
 })
 
 test('progressScope=current keeps the active session plus waiting sessions, and running/waiting when no session is active', () => {
@@ -607,4 +608,75 @@ test('SSE handshake registers the orb client before building its initial snapsho
   attachSseClient(state, makeReq(), res3, { searchParams: new URLSearchParams('') }, {}, buildSnapshot, writeEvent)
   assert.deepEqual(events[events.length - 1].payload, { orbSseClients: 0, sseClients: 1 })
   assert.equal(events[events.length - 1].wasOrb, false)
+})
+
+test('空闲会话不展示：手动停止立即隐藏，最近完成状态保留 45 秒后也隐藏', () => {
+  const { tracker, notices, clock } = makeTracker()
+  tracker.hydrateSession(fakeSession('s-complete', { createdAt: 1 }))
+  tracker.hydrateSession(fakeSession('s-abort', { createdAt: 1 }))
+
+  tracker.onSessionEvent('s-complete', { type: 'turn/start', time: clock.now(), data: { turn: 1 } })
+  tracker.onSessionEvent('s-abort', { type: 'turn/start', time: clock.now(), data: { turn: 1 } })
+  assert.deepEqual(tracker.snapshot().sessions.map((s) => s.id).sort(), ['s-abort', 's-complete'])
+
+  // 手动停止/中断：立即进入 idle，不应再留在进度列表里。
+  tracker.onSessionEvent('s-abort', {
+    type: 'turn/end', time: clock.now(), data: { turn: 1, reason: { kind: 'aborted', reason: { kind: 'user' } } },
+  })
+  assert.deepEqual(tracker.snapshot().sessions.map((s) => s.id), ['s-complete'])
+
+  // 正常完成：先保留“刚完成”状态供查看。
+  tracker.onSessionEvent('s-complete', {
+    type: 'turn/end', time: clock.now(), data: { turn: 1, reason: { kind: 'completed', message: '' } },
+  })
+  clock.advance(800)
+  assert.equal(notices.length, 1)
+  assert.deepEqual(tracker.snapshot().sessions.map((s) => s.id), ['s-complete'])
+  assert.equal(tracker.snapshot().counts.completed, 1)
+
+  // 45 秒展示期结束回到 idle：隐藏并从统计中移除。
+  clock.advance(45001)
+  assert.equal(tracker.snapshot().sessions.length, 0)
+  assert.equal(tracker.snapshot().counts.total, 0)
+})
+
+test('已归档会话立即从快照/统计/提醒中消失，归档前遗留的待处理状态也不会补提醒', () => {
+  const archived = new Set()
+  const { tracker, notices, clock } = makeTracker({ isSessionArchived: (id) => archived.has(String(id)) })
+  for (const id of ['s-run', 's-arch', 's-idle']) {
+    tracker.hydrateSession(fakeSession(id, { createdAt: 1 }))
+    tracker.onSessionEvent(id, { type: 'turn/start', time: clock.now(), data: { turn: 1 } })
+  }
+  assert.deepEqual(tracker.snapshot().sessions.map((s) => s.id).sort(), ['s-arch', 's-idle', 's-run'])
+  assert.equal(tracker.snapshot().counts.total, 3)
+
+  // 归档一个仍在运行的会话：快照/计数立即不含它。
+  archived.add('s-arch')
+  assert.deepEqual(tracker.snapshot().sessions.map((s) => s.id).sort(), ['s-idle', 's-run'])
+  assert.equal(tracker.snapshot().counts.total, 2)
+  assert.equal(tracker.snapshot().counts.running, 2)
+
+  // 已归档会话即使仍被 hooks 更新到，也不得列出或发出审批/待回答提醒。
+  tracker.beginApproval('s-arch', 't-arch', { toolName: 'pwsh' })
+  tracker.beginQuestion('s-arch', 'q-arch', { question: '要确认吗？' })
+  assert.equal(notices.length, 0)
+  assert.ok(!tracker.snapshot().sessions.some((s) => s.id === 's-arch'))
+
+  // 空闲会话隐藏；归档正在运行的会话后，其完成也不会触发完成提醒。
+  tracker.onSessionEvent('s-idle', {
+    type: 'turn/end', time: clock.now(), data: { turn: 1, reason: { kind: 'aborted', reason: { kind: 'user' } } },
+  })
+  assert.deepEqual(tracker.snapshot().sessions.map((s) => s.id), ['s-run'])
+  tracker.onSessionEvent('s-run', {
+    type: 'turn/end', time: clock.now(), data: { turn: 1, reason: { kind: 'completed', message: '' } },
+  })
+  clock.advance(100)
+  archived.add('s-run')
+  clock.advance(2000)
+  assert.equal(notices.length, 0, '已归档会话完成时不得发通知')
+  assert.equal(tracker.snapshot().sessions.length, 0)
+
+  // 取消归档后，仍在保留期内且有进展/刚完成状态的会话会重新出现（归档只是隐藏，不丢状态）。
+  archived.delete('s-run')
+  assert.deepEqual(tracker.snapshot().sessions.map((s) => s.id), ['s-run'])
 })
